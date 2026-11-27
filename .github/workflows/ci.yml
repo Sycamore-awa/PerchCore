@@ -122,6 +122,32 @@ jobs:
         run: |
           python3 tools/check_ios_symbols.py target/aarch64-apple-ios/release/libperch_ffi.a
 
+  android-cross:
+    name: Android arm64 library
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and Android target
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK
+        run: sdkmanager "ndk;28.2.13676358"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ runner.os }}-android-core-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: ${{ runner.os }}-android-core-
+      - name: Shared library and ABI checks
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/28.2.13676358"
+          integrations/flutter/perch_core_ffi/android/build_rust.sh arm64-v8a target/android/arm64-v8a/libperch_ffi.so
+          python3 tools/check_android_library.py target/android/arm64-v8a/libperch_ffi.so
+
   dart-ffi:
     name: Dart C ABI
     runs-on: ubuntu-latest

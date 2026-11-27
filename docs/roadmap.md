@@ -1,6 +1,6 @@
 # 阅读器核心路线与任务
 
-> 更新于 2026-11-14。本文是 PerchCore 后续开发的任务入口。已完成实现与验证见 [状态记录](status.md)，当前性能约束见 [性能与限制](performance.md)。未勾选项不再默认全部执行，以下文的当前优先级和启动条件为准。
+> 更新于 2026-11-27。本文是 PerchCore 后续开发的任务入口。已完成实现与验证见 [状态记录](status.md)，当前性能约束见 [性能与限制](performance.md)。未勾选项不再默认全部执行，以下文的当前优先级和启动条件为准。
 
 ## 项目目标
 
@@ -154,7 +154,7 @@ M1 收口后依据数据提出性能预算和回归门槛，确认后再写入�
 M1 的 BASE-01/02、API-01/02、M2 的 CTX-01/02/03、IO-01、LOC-01 和 STORE-01 已完成。[阅读器宿主流程](reader-integration.md) 已在同级 PerchReader Flutter App 中跑通 TXT 分页、EPUB DOM 跳转/高亮、本地 TXT/EPUB 导入和阅读位置恢复。主动开发队列继续由真实问题触发：
 
 1. 1/10/100 MiB 真实 TXT 已量化并修复限量查询与可避免的全文中间分配；下一步在 Android/iOS 真机量化常驻内存，或由实际资源预算启动 TXT-01/IDX-01/LIMIT-01。
-2. 获得 Android 或 iOS 真机环境后，验证原生库打包、WebView/Readium 坐标和生命周期切换。
+2. Android arm64-v8a 原生库与 PerchReader debug APK 已完成主机侧构建和 ABI 检查，另有一次 Android 15 真机 EPUB 验收记录。Android 后续真机测试暂停，恢复后优先补大 TXT 数据和导入中断恢复。iOS 待验收 Xcode 链接和真机 FFI 调用。详见 [Android 打包验证](status.md#2026-11-27android-arm64-打包验证)。
 3. 其他任务只在有可复现的真实问题时按启动条件恢复。
 
 已完成交付包括：

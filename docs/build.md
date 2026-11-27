@@ -11,7 +11,7 @@ cargo test --workspace --all-features --locked
 cargo build -p perch-ffi --release --locked
 ```
 
-使用 just 时先运行 `just api-setup` 安装开发工具依赖，再运行 `just ci`，包含样本重建、离线接口契约校验（Python 3.12+）；C/Dart 实调和 iOS 交叉检查另有任务。默认 Cargo 测试直接读取已包含的正确性样本，不需要 Python、Flutter 或 Apple SDK。
+使用 just 时先运行 `just api-setup` 安装开发工具依赖，再运行 `just ci`，包含样本重建和离线接口契约校验（Python 3.12+）。C/Dart 实调和移动端交叉检查另有任务。默认 Cargo 测试直接读取已包含的正确性样本，不需要 Python、Flutter 或 Apple SDK。
 
 清单最低 Rust 版本改为 **1.88**：当前锁定的 zip、lopdf、weezl 已要求 1.88，原 1.85 声明不能满足完整依赖。最低版本由独立 CI job 校验，已实测环境与结果见 [状态记录](status.md)。
 
@@ -73,13 +73,40 @@ Linux 可以检查 Rust target 并打包 iOS staticlib。用 cargo rustc 覆盖 
 
 ## Flutter 适配器
 
-[integrations/flutter/perch_core_ffi](../integrations/flutter/perch_core_ffi/README.md) 只负责 iOS Rust 静态库编译和 force_load，不提供 UI 或渲染器。移动端使用方需要自己的平台配置。
+Flutter 适配器在 iOS 编译 Rust 静态库并配置 `force_load`，在 Android 编译 arm64-v8a 动态库并通过 `jniLibs` 打包。应用侧负责权限、渲染和生命周期。详见 [适配器说明](../integrations/flutter/perch_core_ffi/README.md)。
+
+### Android arm64 原生库与 APK
+
+在 PerchCore 根目录使用固定 NDK 和独立 Cargo 输出目录。交叉编译默认面向 Android API 24。
+
+```sh
+rustup target add aarch64-linux-android
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+export CARGO_TARGET_DIR="$PWD/target/android-validation/native"
+just android-symbols
+```
+
+`just android-symbols` 检查 `target/android/arm64-v8a/libperch_ffi.so` 的 AArch64 ELF 架构、动态库依赖 `libc.so`、`libdl.so`、`libm.so` 和 `perch_call`、`perch_context_call`、`perch_string_free` 导出。
+
+同级有 PerchReader Flutter 工程时，可从 PerchCore 根目录构建 debug APK，再对包内原生库运行同一检查。App 构建需要 Android SDK 36。
+
+```sh
+(
+    cd ../PerchReader && flutter build apk --debug --target-platform android-arm64
+) && mkdir -p target/android-validation/apk &&
+    unzip -p ../PerchReader/build/app/outputs/flutter-apk/app-debug.apk \
+        lib/arm64-v8a/libperch_ffi.so > target/android-validation/apk/libperch_ffi.so &&
+    python3 tools/check_android_library.py target/android-validation/apk/libperch_ffi.so
+```
+
+编译、APK 打包和设备运行的结果记录在 [状态与计划](status.md)。
 
 ## CI
 
 - `core-host`：Linux/macOS/Windows 上样本重建、Python CLI/统计与离线 API 检查、格式、Clippy、全量测试、示例、FFI 构建和基准工具冒烟；Linux/macOS 运行 C 示例及完整调用序列。
 - `msrv`：Rust 1.88 的全量 target/feature 编译检查。
 - `ios-cross`：Linux 上 iOS 真机/模拟器交叉检查和静态库符号检查。
+- `android-cross`：Linux 上用固定 NDK 编译 arm64-v8a 动态库，检查 ELF 架构、系统依赖和 C ABI 导出。
 - `dart-ffi`：Linux 上 Dart 绑定分析、181 项真实 FFI 冒烟、阅读器宿主导入/重启/搜索/回源流程、完整 C/Dart AOT 契约一致性、最小 TXT 示例和 Dart/AOT worker 基准冒烟。
 
-CI 仅检验核心与绑定，未设置 Flutter App 构建、真机或发布到包仓库的自动任务。
+CI 仅检验核心、绑定和 Android/iOS 原生库产物，未设置 Flutter App 构建、模拟器/真机或发布到包仓库的自动任务。

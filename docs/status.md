@@ -1,5 +1,15 @@
 # 状态与计划
 
+## 2026-11-27：Android arm64 打包验证
+
+Flutter 适配器为 Android arm64-v8a 构建 `perch-ffi` 动态库。Gradle 每次构建都调用 Rust 脚本，由 Cargo 判定是否需要重新编译。
+
+- **原生库编译。** 在 Linux x86_64 上用 Rust 1.99.0、NDK 28.2.13676358 和 Android API 24 从独立 Cargo 输出目录构建。`just android-symbols` 验证了 AArch64 ELF 共享库、`libc.so`、`libdl.so`、`libm.so` 动态依赖和 `perch_call`、`perch_context_call`、`perch_string_free` 导出。`android-cross` 在 Linux CI 上执行同一项原生库检查。
+- **APK 打包。** 用 Flutter 3.47.7 和 Android SDK 36 从同级 PerchReader 工程重建 debug APK。APK 的 minSdk 为 24，包内 `lib/arm64-v8a/libperch_ffi.so` 通过同一项 ELF、依赖和导出检查。复现命令见 [Android 构建与验证](build.md#android-arm64-原生库与-apk)。
+- **设备运行。** 同级 `PerchReader/docs/epub-reader.md` 记录了 2026-11-14 的 Android 15 / API 35 arm64 真机验收，覆盖 534 kB EPUB 导入、Ready 恢复、WebView 章节切换、搜索回源、前后台切换和强制结束后的书籍及章节恢复。新的真机测试仍按当前计划暂停，移动端大 TXT 的内存与性能数据待测。
+
+本地 `just ci` 通过，Rust 507 项通过、1 项基准忽略。Dart 分析、181 项真实 FFI 冒烟和阅读器宿主流程通过，C 与 Dart 各通过 262 次契约重放。
+
 ## 2026-11-14：CTX-03 原生关闭排空
 
 `context.close` 现在为每个显式 context 跟踪已接受调用。关闭先从根注册表摘除 context，因此后续调用立即返回 `CONTEXT_BAD_HANDLE`；然后对所属 pipeline 设置停止信号，并等待全部在途租约归还后才返回释放计数。在途 step 会在下一安全检查点返回 `cancelled`，不再在 context 已报告关闭后继续运行。

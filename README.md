@@ -22,7 +22,7 @@ PerchCore 从 PerchReader 提取，保留既有核心实现与 Git 历史。当�
 | 定位模型 | 与 Readium Locator 字段兼容，附加带版本的 TXT/PDF 扩展 |
 | 可选 Rust 模块 | HLC/LWW 同步合并；卷页几何计算 |
 
-Rust 调用方可使用统一入口 `perch-core`，也可直接依赖单个 crate。跨语言调用方使用 `perch-ffi` 的 C ABI；附带纯 Dart 绑定与一个 iOS 静态链接适配器。
+Rust 调用方可使用统一入口 `perch-core`，也可直接依赖单个 crate。跨语言调用方使用 `perch-ffi` 的 C ABI。仓库提供纯 Dart 绑定和 Flutter 原生库适配器，支持 Android arm64-v8a 动态库打包和 iOS 静态链接。详见 [Flutter 构建与验证](docs/build.md#flutter-适配器)。
 
 ## 快速开始
 
@@ -71,7 +71,7 @@ crates/
   perch-pagecurl/    卷页几何
   perch-ffi/         C ABI 和 JSON 分发
 bindings/dart/       纯 Dart 同步绑定、worker、类型化服务
-integrations/flutter/  iOS 静态链接适配器；无界面
+integrations/flutter/  Android arm64-v8a 打包与 iOS 静态链接适配器
 include/             公共 C 头文件
 api/                 完整方法目录、JSON Schema、可重放请求与响应样例
 examples/            最小 Rust、C、Dart 命令行示例

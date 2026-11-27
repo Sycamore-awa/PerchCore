@@ -134,3 +134,13 @@ build-ios-lib:
 
 ios-symbols: build-ios-lib
     python3 tools/check_ios_symbols.py target/aarch64-apple-ios/release/libperch_ffi.a
+
+build-android-arm64:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to Android NDK 28.2.13676358}"
+    integrations/flutter/perch_core_ffi/android/build_rust.sh \
+        arm64-v8a target/android/arm64-v8a/libperch_ffi.so
+
+android-symbols: build-android-arm64
+    python3 tools/check_android_library.py target/android/arm64-v8a/libperch_ffi.so

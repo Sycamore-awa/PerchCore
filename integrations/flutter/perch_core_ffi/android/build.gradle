@@ -1,0 +1,68 @@
+group = "dev.perchcore.perch_core_ffi"
+version = "0.1.0"
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath("com.android.tools.build:gradle:9.1.0")
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: "com.android.library"
+
+android {
+    namespace = "dev.perchcore.perch_core_ffi"
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
+
+    defaultConfig {
+        minSdk = 24
+    }
+
+    sourceSets {
+        // AGP 9 不允许把 Provider 直接交给旧 SourceSet API。这里用固定
+        // 构建目录，并在下方显式建立 mergeJniLibFolders 的任务依赖。
+        main.jniLibs.srcDir(file("${buildDir}/rustJniLibs"))
+    }
+}
+
+def rustLibrary = layout.buildDirectory.file(
+    "rustJniLibs/arm64-v8a/libperch_ffi.so"
+)
+
+tasks.register("buildRustArm64", Exec) {
+    group = "build"
+    description = "Builds PerchCore for Android arm64-v8a"
+    outputs.file(rustLibrary)
+    // Rust workspace 可能通过 PERCH_CORE_DIR 指向插件目录外，无法在
+    // Gradle 配置期稳定枚举所有输入。始终运行脚本，交给 Cargo 做
+    // 增量判定，避免 Rust 源码已变更但旧 .so 被 Gradle 复用。
+    outputs.upToDateWhen { false }
+
+    doFirst {
+        environment("ANDROID_NDK_HOME", android.ndkDirectory.absolutePath)
+        commandLine(
+            "bash",
+            file("build_rust.sh").absolutePath,
+            "arm64-v8a",
+            rustLibrary.get().asFile.absolutePath,
+        )
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name.startsWith("merge") && task.name.endsWith("JniLibFolders")) {
+        task.dependsOn("buildRustArm64")
+    }
+}
